@@ -122,6 +122,14 @@ function describeError(status: number, body: unknown): { code: string; message: 
   return { code: `http_${status}`, message: `Request failed (HTTP ${status})` }
 }
 
+// Demo login: any 401 from a protected route means the session ended (logout elsewhere, expiry, backend restart).
+// The app registers a handler that returns to the login screen. The auth routes themselves are excluded.
+let onUnauthorized: (() => void) | null = null
+export function setUnauthorizedHandler(fn: (() => void) | null) { onUnauthorized = fn }
+function noteStatus(path: string, status: number) {
+  if (status === 401 && !path.startsWith('/api/auth/')) onUnauthorized?.()
+}
+
 async function request(method: string, path: string, body?: unknown, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<{ status: number; data: unknown }> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
@@ -139,6 +147,7 @@ async function request(method: string, path: string, body?: unknown, timeoutMs =
   } finally {
     clearTimeout(timer)
   }
+  noteStatus(path, res.status)
   if (res.status === 204) return { status: 204, data: null }
   const text = await res.text()
   let data: unknown = null
@@ -199,6 +208,7 @@ async function sendMessageStream(sessionId: string, content: string, onEvent: (e
       throw new ApiError(0, 'network', 'Could not reach the backend. Check that it is running on port 8000.', e)
     }
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('text/event-stream')) {
+      noteStatus('/api/sessions', res.status)
       const text = await res.text()
       let data: unknown = text
       try { data = text ? JSON.parse(text) : null } catch { /* plain-text proxy error */ }
@@ -245,7 +255,18 @@ async function sendMessageStream(sessionId: string, content: string, onEvent: (e
   }
 }
 
+export interface AuthSession {
+  authenticated: boolean
+  username: string | null
+  auth_required: boolean
+}
+
 export const api = {
+  /** Current session, or ApiError 401 when signed out. */
+  session: () => json<AuthSession>('GET', '/api/auth/session'),
+  login: (username: string, password: string) => json<AuthSession>('POST', '/api/auth/login', { username, password }),
+  logout: () => json<null>('POST', '/api/auth/logout'),
+
   health: () => json<Health>('GET', '/api/health'),
 
   listSessions: (limit = 100) => json<{ sessions: SessionOut[] }>('GET', `/api/sessions?limit=${limit}`).then(r => r.sessions),

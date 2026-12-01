@@ -46,6 +46,14 @@ class Settings(BaseSettings):
     openai_model: str = Field(default="gpt-5-mini", alias="OPENAI_MODEL")
     router_timeout_s: float = Field(default=8.0, alias="ROUTER_TIMEOUT_S", gt=0, le=30)
     router_reasoning_effort: str | None = Field(default="minimal", alias="ROUTER_REASONING_EFFORT")
+    # Demo login (core/auth.py): one shared username/password from the environment. Every API route needs a session
+    # cookie from POST /api/auth/login. With AUTH_REQUIRED and no credentials configured, protected routes answer 503
+    # (fail closed). AUTH_REQUIRED=false is for automated tests only.
+    auth_required: bool = Field(default=True, alias="AUTH_REQUIRED")
+    auth_username: str | None = Field(default=None, alias="DEMO_USERNAME")
+    auth_password: str | None = Field(default=None, alias="DEMO_PASSWORD", repr=False)
+    auth_session_hours: float = Field(default=8.0, alias="AUTH_SESSION_HOURS", gt=0, le=72)
+    auth_cookie_secure: bool = Field(default=False, alias="AUTH_COOKIE_SECURE")   # true when served over HTTPS
     # Session-scoped follow-up context (prior USER questions of the same session only)
     context_max_prior_questions: int = Field(default=2, alias="CONTEXT_MAX_PRIOR_QUESTIONS", ge=0, le=10)
     context_max_chars: int = Field(default=600, alias="CONTEXT_MAX_CHARS", ge=0, le=4000)
