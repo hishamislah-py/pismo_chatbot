@@ -10,7 +10,7 @@ USER, PASSWORD = "demo-user@example.com", "demo-pass"
 @pytest.fixture
 def auth_settings():
     return Settings(DATABASE_URL="sqlite://", ASSISTANT_PRELOAD=False, AUTH_REQUIRED=True,
-                    POC_AUTH_USERNAME=USER, POC_AUTH_PASSWORD=PASSWORD)
+                    DEMO_USERNAME=USER, DEMO_PASSWORD=PASSWORD)
 
 
 @pytest.fixture
@@ -89,10 +89,29 @@ def test_forged_and_expired_tokens_are_rejected(anon, monkeypatch):
 
 def test_fails_closed_when_credentials_are_not_configured(make_client):
     c = make_client(settings_override=Settings(DATABASE_URL="sqlite://", ASSISTANT_PRELOAD=False, AUTH_REQUIRED=True,
-                                               POC_AUTH_USERNAME="", POC_AUTH_PASSWORD=""))
+                                               DEMO_USERNAME="", DEMO_PASSWORD=""))
     assert c.get("/api/sessions").status_code == 503
     assert login(c, "", "x").status_code in (422, 503)
     assert login(c, "anyone", "anything").status_code == 503
+
+
+def test_credentials_are_read_from_the_generic_environment_variables(monkeypatch):
+    monkeypatch.setenv("DEMO_USERNAME", USER)
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    s = Settings(_env_file=None)
+    assert (s.auth_username, s.auth_password) == (USER, PASSWORD) and auth.configured(s)
+    assert PASSWORD not in repr(s)
+
+
+@pytest.mark.parametrize("prefix", ["POC_AUTH_", "DEMO_AUTH_"])   # earlier names: no longer read
+def test_old_variable_names_are_ignored(monkeypatch, make_client, prefix):
+    for name in ("DEMO_USERNAME", "DEMO_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(prefix + "USERNAME", USER)
+    monkeypatch.setenv(prefix + "PASSWORD", PASSWORD)
+    s = Settings(_env_file=None, DATABASE_URL="sqlite://", ASSISTANT_PRELOAD=False, AUTH_REQUIRED=True)
+    assert not auth.configured(s)
+    assert login(make_client(settings_override=s)).status_code == 503   # fails closed, never falls back
 
 
 def test_credentials_are_not_in_the_source_code():

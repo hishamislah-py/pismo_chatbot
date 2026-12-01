@@ -50,8 +50,8 @@ class Settings(BaseSettings):
     # cookie from POST /api/auth/login. With AUTH_REQUIRED and no credentials configured, protected routes answer 503
     # (fail closed). AUTH_REQUIRED=false is for automated tests only.
     auth_required: bool = Field(default=True, alias="AUTH_REQUIRED")
-    auth_username: str | None = Field(default=None, alias="POC_AUTH_USERNAME")
-    auth_password: str | None = Field(default=None, alias="POC_AUTH_PASSWORD", repr=False)
+    auth_username: str | None = Field(default=None, alias="DEMO_USERNAME")
+    auth_password: str | None = Field(default=None, alias="DEMO_PASSWORD", repr=False)
     auth_session_hours: float = Field(default=8.0, alias="AUTH_SESSION_HOURS", gt=0, le=72)
     auth_cookie_secure: bool = Field(default=False, alias="AUTH_COOKIE_SECURE")   # true when served over HTTPS
     # Session-scoped follow-up context (prior USER questions of the same session only)

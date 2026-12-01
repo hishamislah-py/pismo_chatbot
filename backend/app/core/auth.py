@@ -1,4 +1,4 @@
-"""Demo login for the POC: one shared username/password (POC_AUTH_USERNAME / POC_AUTH_PASSWORD in the environment),
+"""Demo login: one shared username/password (DEMO_USERNAME / DEMO_PASSWORD in the environment),
 exchanged for a random session token in an HttpOnly cookie. Not production authentication: no users, roles or
 password reset. Sessions live in this process's memory, so a backend restart signs everyone out."""
 import hmac
