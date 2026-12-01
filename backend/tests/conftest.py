@@ -12,6 +12,7 @@ PROCESS_TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["ASSISTANT_PRELOAD"] = "false"          # never load the real index/model in tests
 os.environ["ROUTER_ENABLED"] = "false"             # never build a real routing classifier; tests inject fakes
+os.environ["AUTH_REQUIRED"] = "false"              # existing API tests run signed-in; test_auth.py enables the login
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 

@@ -62,7 +62,7 @@ function ThemeToggle() {
   )
 }
 
-export default function App() {
+export default function App({ username, onSignOut }: { username?: string | null; onSignOut?: () => void } = {}) {
   const [sessions, setSessions] = useState<SessionOut[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(true)
   const [sessionsError, setSessionsError] = useState<string | null>(null)
@@ -280,6 +280,11 @@ export default function App() {
         <div className="topbar-end">
           <ThemeToggle />
           <HealthBadge health={health} error={healthError} />
+          {onSignOut && (
+            <button className="signout-btn" type="button" onClick={onSignOut} title={username ? `Signed in as ${username}` : undefined}>
+              Sign out
+            </button>
+          )}
         </div>
       </header>
 
